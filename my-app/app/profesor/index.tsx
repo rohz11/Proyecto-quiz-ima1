@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, BackHandler } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, BackHandler, Alert } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { Header } from '@/components/Header';
@@ -56,8 +56,9 @@ export default function ProfesorDashboardScreen() {
       // Tomar solo los 3 más recientes
       const recientes = (resultado.quices || []).slice(0, 3);
       setQuicesRecientes(recientes);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error cargando quices:', error);
+      Alert.alert('Error', error.message || 'No se pudieron cargar los quices recientes');
     } finally {
       setCargandoQuices(false);
     }

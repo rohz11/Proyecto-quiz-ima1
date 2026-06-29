@@ -1,5 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 # Importo todas las rutas - login, registro y quices
 from aplicacion.rutas import login, registro, usuarios, rutas_quices, quices_mongo
@@ -27,13 +28,21 @@ async def raiz():
 # Verificar que MongoDB está conectado (útil para debug)
 @app.get("/health")
 async def health_check():
-    from aplicacion.conexion_bd import coleccion_quices, mongo_client
+    from aplicacion.conexion_bd import mongo_client
     
     try:
         if mongo_client:
             await mongo_client.admin.command('ping')
             return {"status": "ok", "mongo": "conectado"}
         else:
-            return {"status": "error", "mongo": "no inicializado"}
+            raise HTTPException(
+                status_code=503,
+                detail={"status": "error", "mongo": "no inicializado"}
+            )
+    except HTTPException:
+        raise
     except Exception as e:
-        return {"status": "error", "mongo": str(e)}
+        raise HTTPException(
+            status_code=503,
+            detail={"status": "error", "mongo": str(e)}
+        )

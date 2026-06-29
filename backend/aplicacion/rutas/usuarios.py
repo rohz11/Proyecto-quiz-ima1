@@ -85,8 +85,15 @@ def actualizar_usuario(usuario_id: int, datos: dict, bd: Session = Depends(get_d
     if 'usu_imagen' in datos:
         usuario.usu_imagen = datos['usu_imagen']
     
-    bd.commit()
-    bd.refresh(usuario)
+    try:
+        bd.commit()
+        bd.refresh(usuario)
+    except Exception as e:
+        bd.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al actualizar usuario en la base de datos: {str(e)}"
+        )
     
     # Obtener nombre del rol
     resultado_rol = bd.execute(select(Rol).where(Rol.rol_id == usuario.usu_fk_rol))
@@ -114,7 +121,14 @@ def eliminar_usuario(usuario_id: int, bd: Session = Depends(get_db)):
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     
-    bd.delete(usuario)
-    bd.commit()
+    try:
+        bd.delete(usuario)
+        bd.commit()
+    except Exception as e:
+        bd.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al eliminar usuario de la base de datos: {str(e)}"
+        )
     
     return {"mensaje": "Usuario eliminado exitosamente"}

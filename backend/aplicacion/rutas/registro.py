@@ -61,9 +61,16 @@ def registro(datos: DatosRegistro, bd: Session = Depends(get_db)):
         usu_activo=True
     )
     
-    bd.add(nuevo_usuario)
-    bd.commit()
-    bd.refresh(nuevo_usuario)
+    try:
+        bd.add(nuevo_usuario)
+        bd.commit()
+        bd.refresh(nuevo_usuario)
+    except Exception as e:
+        bd.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al registrar usuario en la base de datos: {str(e)}"
+        )
     
     token = crear_token(datos={"sub": str(nuevo_usuario.usu_id)})
     
