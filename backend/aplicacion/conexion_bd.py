@@ -35,4 +35,5 @@ def get_db():
     finally:
         db.close()
 
-print("✅ Conexiones a Postgres y MongoDB (quiz_base_mongo/quices) listas.")
+import logging
+logging.getLogger(__name__).info("Conexiones a Postgres y MongoDB (quiz_base_mongo/quices) listas.")

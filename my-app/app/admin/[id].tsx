@@ -6,6 +6,7 @@ import { Badge } from '@/components/Badge';
 import { CustomModal } from '@/components/Modal';
 import { Header } from '@/components/Header';
 import { API_URL } from '@/utils/api';
+import * as SecureStore from 'expo-secure-store';
 import { Usuario, UsuarioEdit } from '@/types/user';
 import { getInitials, pickImage } from '@/utils';
 
@@ -36,7 +37,10 @@ export default function UsuarioDetalleScreen() {
   const cargarUsuario = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_URL}/usuarios/${id}`);
+      const token = await SecureStore.getItemAsync('auth_token');
+      const response = await fetch(`${API_URL}/usuarios/${id}`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
       const data = await response.json();
       setUsuario(data);
       setUsuarioEditando({
@@ -56,9 +60,12 @@ export default function UsuarioDetalleScreen() {
   const toggleActivo = async () => {
     if (!usuario) return;
     try {
+      const token = await SecureStore.getItemAsync('auth_token');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
       const response = await fetch(`${API_URL}/usuarios/${usuario.usu_id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ usu_activo: !usuario.usu_activo }),
       });
       if (response.ok) {
@@ -72,8 +79,10 @@ export default function UsuarioDetalleScreen() {
   const eliminarUsuario = async () => {
     if (!usuario) return;
     try {
+      const token = await SecureStore.getItemAsync('auth_token');
       const response = await fetch(`${API_URL}/usuarios/${usuario.usu_id}`, {
         method: 'DELETE',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       });
       if (response.ok) {
         router.back();
@@ -86,9 +95,12 @@ export default function UsuarioDetalleScreen() {
   const guardarCambios = async () => {
     if (!usuario) return;
     try {
+      const token = await SecureStore.getItemAsync('auth_token');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
       const response = await fetch(`${API_URL}/usuarios/${usuario.usu_id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(usuarioEditando),
       });
       if (response.ok) {

@@ -4,7 +4,7 @@ Estos esquemas se utilizan para definir la estructura de los datos que se almace
 Los hice con Pydantic para que FastAPI valide automáticamente los datos antes de guardarlos.
 """
 from pydantic import BaseModel, Field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
 from bson import ObjectId
 
@@ -31,7 +31,7 @@ class MetadatosQuiz(BaseModel):
     recompensa_puntos_app: int = 0
     imagen_portada: Optional[str] = None
     autor_id: int
-    fecha_creacion: datetime = Field(default_factory=datetime.utcnow)
+    fecha_creacion: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class QuizCrear(BaseModel):

@@ -6,6 +6,7 @@ import { Header } from '@/components/Header';
 import { SectionTitle } from '@/components/SectionTitle';
 import { Card, CardContent } from '@/components/Card';
 import Colors from '@/constants/colors';
+import { logout } from '@/utils/api';
 import { Usuario } from '@/types/user';
 import { getInitials } from '@/utils';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,10 +34,10 @@ export default function PerfilScreen() {
 
   const cerrarSesion = async () => {
     try {
-      await SecureStore.deleteItemAsync('user');
+      await logout();
       router.replace('/(tabs)');
     } catch (error) {
-      console.error('Error al cerrar sesión:', error);
+      console.error('Error al cerrar sesion:', error);
     }
   };
 
