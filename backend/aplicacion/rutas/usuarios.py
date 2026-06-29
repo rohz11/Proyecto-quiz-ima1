@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+
 from aplicacion.conexion_bd import get_db
-from aplicacion.modelos import Usuario, Rol
+from aplicacion.modelos import Usuario
 from aplicacion.esquemas import UsuarioRespuesta
+from aplicacion.helpers import construir_usuario_respuesta
 
 router = APIRouter(prefix="/usuarios", tags=["Gestión de Usuarios"])
+
 
 @router.get("/", response_model=list[UsuarioRespuesta])
 def listar_usuarios(bd: Session = Depends(get_db)):
@@ -15,26 +18,12 @@ def listar_usuarios(bd: Session = Depends(get_db)):
     
     usuarios_respuesta = []
     for usuario in usuarios:
-        # Obtener nombre del rol
-        resultado_rol = bd.execute(select(Rol).where(Rol.rol_id == usuario.usu_fk_rol))
-        rol = resultado_rol.scalar_one_or_none()
-        nombre_rol = rol.rol_nombre if rol else "desconocido"
-        
-        print(f"Usuario: {usuario.usu_email}, Rol ID: {usuario.usu_fk_rol}, Rol nombre: {nombre_rol}, Activo: {usuario.usu_activo}")
-        
-        usuarios_respuesta.append(UsuarioRespuesta(
-            usu_id=usuario.usu_id,
-            usu_nombre=usuario.usu_nombre,
-            usu_apellido=usuario.usu_apellido,
-            usu_email=usuario.usu_email,
-            usu_puntos_app=usuario.usu_puntos_app,
-            usu_fk_rol=usuario.usu_fk_rol,
-            usu_activo=usuario.usu_activo,
-            rol_nombre=nombre_rol,
-            usu_imagen=usuario.usu_imagen
-        ))
+        resp = construir_usuario_respuesta(usuario, bd)
+        print(f"Usuario: {usuario.usu_email}, Rol ID: {usuario.usu_fk_rol}, Rol nombre: {resp.rol_nombre}, Activo: {usuario.usu_activo}")
+        usuarios_respuesta.append(resp)
     
     return usuarios_respuesta
+
 
 @router.get("/{usuario_id}", response_model=UsuarioRespuesta)
 def obtener_usuario(usuario_id: int, bd: Session = Depends(get_db)):
@@ -45,22 +34,8 @@ def obtener_usuario(usuario_id: int, bd: Session = Depends(get_db)):
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     
-    # Obtener nombre del rol
-    resultado_rol = bd.execute(select(Rol).where(Rol.rol_id == usuario.usu_fk_rol))
-    rol = resultado_rol.scalar_one_or_none()
-    nombre_rol = rol.rol_nombre if rol else "desconocido"
-    
-    return UsuarioRespuesta(
-        usu_id=usuario.usu_id,
-        usu_nombre=usuario.usu_nombre,
-        usu_apellido=usuario.usu_apellido,
-        usu_email=usuario.usu_email,
-        usu_puntos_app=usuario.usu_puntos_app,
-        usu_fk_rol=usuario.usu_fk_rol,
-        usu_activo=usuario.usu_activo,
-        rol_nombre=nombre_rol,
-        usu_imagen=usuario.usu_imagen
-    )
+    return construir_usuario_respuesta(usuario, bd)
+
 
 @router.put("/{usuario_id}", response_model=UsuarioRespuesta)
 def actualizar_usuario(usuario_id: int, datos: dict, bd: Session = Depends(get_db)):
@@ -88,22 +63,8 @@ def actualizar_usuario(usuario_id: int, datos: dict, bd: Session = Depends(get_d
     bd.commit()
     bd.refresh(usuario)
     
-    # Obtener nombre del rol
-    resultado_rol = bd.execute(select(Rol).where(Rol.rol_id == usuario.usu_fk_rol))
-    rol = resultado_rol.scalar_one_or_none()
-    nombre_rol = rol.rol_nombre if rol else "desconocido"
-    
-    return UsuarioRespuesta(
-        usu_id=usuario.usu_id,
-        usu_nombre=usuario.usu_nombre,
-        usu_apellido=usuario.usu_apellido,
-        usu_email=usuario.usu_email,
-        usu_puntos_app=usuario.usu_puntos_app,
-        usu_fk_rol=usuario.usu_fk_rol,
-        usu_activo=usuario.usu_activo,
-        rol_nombre=nombre_rol,
-        usu_imagen=usuario.usu_imagen
-    )
+    return construir_usuario_respuesta(usuario, bd)
+
 
 @router.delete("/{usuario_id}")
 def eliminar_usuario(usuario_id: int, bd: Session = Depends(get_db)):

@@ -36,84 +36,83 @@ async function handleResponse(response: Response) {
     return response.json();
 }
 
-// --- FUNCIONES DE AUTENTICACIÓN ---
+// --- HELPER GENÉRICO PARA PETICIONES ---
 
-export const login = async (email: string, password: string): Promise<LoginResponse> => {
+interface RequestOptions {
+    method?: string;
+    body?: unknown;
+    errorContext?: string;
+}
+
+/**
+ * Realiza una petición a la API con manejo de errores centralizado.
+ * Evita repetir try/catch + fetch + headers en cada función.
+ */
+async function apiRequest<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+    const { method = 'GET', body, errorContext = 'API' } = options;
+
+    const config: RequestInit = { method };
+
+    if (body !== undefined) {
+        config.headers = { 'Content-Type': 'application/json' };
+        config.body = JSON.stringify(body);
+    }
+
     try {
-        const response = await fetch(`${API_BASE_URL}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password }),
-        });
+        const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
         return await handleResponse(response);
     } catch (error: any) {
-        console.error('Error en login:', error.message);
-        // Si el error es de red (Network request failed)
+        console.error(`Error en ${errorContext}:`, error.message || error);
         if (error.message === 'Network request failed') {
             throw new Error('No se pudo conectar con el servidor. Revisa tu IP y Firewall.');
         }
         throw error;
     }
+}
+
+// --- FUNCIONES DE AUTENTICACIÓN ---
+
+export const login = async (email: string, password: string): Promise<LoginResponse> => {
+    return apiRequest<LoginResponse>('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+        errorContext: 'login',
+    });
 };
 
 export const register = async (data: RegisterData): Promise<LoginResponse> => {
-    try {
-        const response = await fetch(`${API_BASE_URL}/auth/registro`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data),
-        });
-        return await handleResponse(response);
-    } catch (error: any) {
-        console.error('Error en registro:', error.message);
-        throw error;
-    }
+    return apiRequest<LoginResponse>('/auth/registro', {
+        method: 'POST',
+        body: data,
+        errorContext: 'registro',
+    });
 };
 
 // --- FUNCIONES DE QUICES (MongoDB) ---
 
-export async function guardarQuiz(quizData: any) {
-    try {
-        const response = await fetch(`${API_BASE_URL}/quices/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(quizData),
-        });
-        return await handleResponse(response);
-    } catch (error: any) {
-        console.error('Error guardando quiz:', error);
-        throw error;
-    }
+export async function guardarQuiz(quizData: any): Promise<any> {
+    return apiRequest<any>('/quices/', {
+        method: 'POST',
+        body: quizData,
+        errorContext: 'guardarQuiz',
+    });
 }
 
-export async function listarQuices(autorId: number) {
-    try {
-        const response = await fetch(`${API_BASE_URL}/quices/?autor_id=${autorId}`);
-        return await handleResponse(response);
-    } catch (error: any) {
-        console.error('Error listando quices:', error);
-        throw error;
-    }
+export async function listarQuices(autorId: number): Promise<{ quices: any[] }> {
+    return apiRequest<{ quices: any[] }>(`/quices/?autor_id=${autorId}`, {
+        errorContext: 'listarQuices',
+    });
 }
 
-export async function obtenerQuiz(quizId: string) {
-    try {
-        const response = await fetch(`${API_BASE_URL}/quices/${quizId}`);
-        return await handleResponse(response);
-    } catch (error: any) {
-        console.error('Error obteniendo quiz:', error);
-        throw error;
-    }
+export async function obtenerQuiz(quizId: string): Promise<any> {
+    return apiRequest<any>(`/quices/${quizId}`, {
+        errorContext: 'obtenerQuiz',
+    });
 }
 
-export async function eliminarQuiz(quizId: string) {
-    try {
-        const response = await fetch(`${API_BASE_URL}/quices/${quizId}`, {
-            method: 'DELETE',
-        });
-        return await handleResponse(response);
-    } catch (error: any) {
-        console.error('Error eliminando quiz:', error);
-        throw error;
-    }
+export async function eliminarQuiz(quizId: string): Promise<any> {
+    return apiRequest<any>(`/quices/${quizId}`, {
+        method: 'DELETE',
+        errorContext: 'eliminarQuiz',
+    });
 }

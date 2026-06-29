@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
+import { useFocusEffect } from 'expo-router';
 import { Header } from '@/components/Header';
 import { SectionTitle } from '@/components/SectionTitle';
-import { Card, CardContent } from '@/components/Card';
 import Colors from '@/constants/colors';
 import { Usuario } from '@/types/user';
 import { getInitials } from '@/utils';
+import { cargarUsuario, cerrarSesion } from '@/utils/storage';
 import { Ionicons } from '@expo/vector-icons';
 import { LogoutButton } from '@/components/LogoutButton';
 
@@ -16,29 +15,9 @@ export default function PerfilScreen() {
 
   useFocusEffect(
     React.useCallback(() => {
-      cargarUsuarioActual();
+      cargarUsuario().then(setUsuarioActual);
     }, [])
   );
-
-  const cargarUsuarioActual = async () => {
-    try {
-      const userJson = await SecureStore.getItemAsync('user');
-      if (userJson) {
-        setUsuarioActual(JSON.parse(userJson));
-      }
-    } catch (error) {
-      console.error('Error al cargar usuario actual:', error);
-    }
-  };
-
-  const cerrarSesion = async () => {
-    try {
-      await SecureStore.deleteItemAsync('user');
-      router.replace('/(tabs)');
-    } catch (error) {
-      console.error('Error al cerrar sesión:', error);
-    }
-  };
 
   const menuItems = [
     { icono: 'person', titulo: 'Editar Perfil', subtitulo: 'Actualiza tu información' },
