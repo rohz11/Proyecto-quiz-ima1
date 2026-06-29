@@ -1,32 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { Header } from '@/components/Header';
 import { SectionTitle } from '@/components/SectionTitle';
-import { Card, CardContent } from '@/components/Card';
 import Colors from '@/constants/colors';
 import { Ionicons } from '@expo/vector-icons';
 import { Usuario } from '@/types/user';
 import { QuizMongo } from '@/types/quiz';
 import { listarQuices } from '@/utils/api';
+import { cargarUsuario, obtenerAutorId } from '@/utils/storage';
 import QuizCardWithMenu from '@/components/QuizCardWithMenu';
 
 export default function BibliotecaScreen() {
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
 
   useEffect(() => {
-    const cargarUsuario = async () => {
-      try {
-        const userJson = await SecureStore.getItemAsync('user');
-        if (userJson) {
-          setUsuarioActual(JSON.parse(userJson));
-        }
-      } catch (error) {
-        console.error('Error al cargar usuario:', error);
-      }
-    };
-    cargarUsuario();
+    cargarUsuario().then(setUsuarioActual);
   }, []);
   const [quices, setQuices] = useState<QuizMongo[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -38,10 +27,7 @@ export default function BibliotecaScreen() {
       setCargando(true);
       setError(null);
       
-      const userJson = await SecureStore.getItemAsync('user');
-      const usuario = userJson ? JSON.parse(userJson) : null;
-      const autorId = usuario?.usu_id || 1;
-      
+      const autorId = await obtenerAutorId();
       const resultado = await listarQuices(autorId);
       setQuices(resultado.quices || []);
     } catch (err: any) {

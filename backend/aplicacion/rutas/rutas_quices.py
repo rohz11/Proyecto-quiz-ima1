@@ -2,11 +2,11 @@ import random
 import string
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from bson import ObjectId
 
 # Importamos desde aplicacion
 from aplicacion.conexion_bd import get_db, coleccion_quices
-from aplicacion import modelos 
+from aplicacion import modelos
+from aplicacion.helpers import validar_object_id
 
 router = APIRouter(
     prefix="/sesiones",
@@ -20,10 +20,7 @@ def generar_codigo_acceso(longitud=6):
 @router.post("/crear")
 async def crear_sesion(id_quiz_mongo: str, id_materia: int, db: Session = Depends(get_db)):
     # 1. Validar si el ID de Mongo tiene formato correcto
-    try:
-        obj_id = ObjectId(id_quiz_mongo)
-    except Exception:
-        raise HTTPException(status_code=400, detail="El ID de Mongo no es válido")
+    obj_id = validar_object_id(id_quiz_mongo)
 
     # 2. Verificar existencia en MongoDB (Ajustado a tu estructura de sub-objeto)
     # Buscamos por ID y que en la configuración el campo activo sea True

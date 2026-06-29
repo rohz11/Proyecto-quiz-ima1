@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, BackHandler } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { SearchBar } from '@/components/SearchBar';
 import { Badge } from '@/components/Badge';
 import { SectionTitle } from '@/components/SectionTitle';
@@ -10,6 +9,7 @@ import { API_URL } from '@/utils/api';
 import Colors from '@/constants/colors';
 import { Usuario } from '@/types/user';
 import { getInitials } from '@/utils';
+import { cargarUsuario } from '@/utils/storage';
 
 export default function AdminScreen() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -18,13 +18,13 @@ export default function AdminScreen() {
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
 
   useEffect(() => {
-    cargarUsuarioActual();
+    cargarUsuario().then(setUsuarioActual);
   }, []);
 
   useFocusEffect(
     React.useCallback(() => {
       cargarUsuarios();
-      cargarUsuarioActual();
+      cargarUsuario().then(setUsuarioActual);
 
       // Prevenir gesto de atrás
       const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -35,26 +35,6 @@ export default function AdminScreen() {
       return () => backHandler.remove();
     }, [])
   );
-
-  const cargarUsuarioActual = async () => {
-    try {
-      const userJson = await SecureStore.getItemAsync('user');
-      if (userJson) {
-        setUsuarioActual(JSON.parse(userJson));
-      }
-    } catch (error) {
-      console.error('Error al cargar usuario actual:', error);
-    }
-  };
-
-  const cerrarSesion = async () => {
-    try {
-      await SecureStore.deleteItemAsync('user');
-      router.replace('/(tabs)');
-    } catch (error) {
-      console.error('Error al cerrar sesión:', error);
-    }
-  };
 
   const irAPerfil = () => {
     if (usuarioActual) {
@@ -74,7 +54,7 @@ export default function AdminScreen() {
   useFocusEffect(
     React.useCallback(() => {
       cargarUsuarios();
-      cargarUsuarioActual();
+      cargarUsuario().then(setUsuarioActual);
     }, [])
   );
 

@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import Colors from '@/constants/colors';
 import { Ionicons } from '@expo/vector-icons';
-import { Usuario } from '@/types/user';
-import { TipoPregunta, Pregunta, PreguntaData } from '@/types/quiz';
+import { TipoPregunta, PreguntaData } from '@/types/quiz';
 import { pickImage } from '@/utils';
 import { guardarQuiz } from '@/utils/api';
+import { obtenerAutorId } from '@/utils/storage';
 
 const TIPOS_PREGUNTA = [
   { id: 'quiz' as TipoPregunta, nombre: 'Quiz', icono: 'help-circle' },
@@ -88,9 +87,7 @@ export default function CrearScreen() {
       setErrorGuardado(null);
       
       // Busco el usuario que está logueado para ponerlo como autor del quiz
-      const userData = await SecureStore.getItemAsync('user');
-      const usuario = userData ? JSON.parse(userData) : null;
-      const autorId = usuario?.usu_id || 1; // Si no hay usuario, pongo 1 por defecto
+      const autorId = await obtenerAutorId();
       
       // Preparar las preguntas en formato del backend
       const preguntasFormateadas = preguntas.map((p, index) => ({

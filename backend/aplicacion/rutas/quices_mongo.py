@@ -3,7 +3,6 @@ Aquí están todos los endpoints para los quices en MongoDB
 POST, GET, PUT, DELETE - todo el CRUD básico
 """
 from fastapi import APIRouter, HTTPException, status
-from bson import ObjectId
 from datetime import datetime
 import logging
 
@@ -13,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 from aplicacion.conexion_bd import coleccion_quices
 from aplicacion.esquemas_quiz import QuizCrear, QuizRespuesta
+from aplicacion.helpers import validar_object_id
 
 router = APIRouter(prefix="/quices", tags=["Quices MongoDB"])
 
@@ -107,10 +107,7 @@ async def listar_quices(autor_id: int = None):
 @router.get("/{quiz_id}")
 async def obtener_quiz(quiz_id: str):
     """Obtener un quiz completo por su ID"""
-    try:
-        obj_id = ObjectId(quiz_id)
-    except:
-        raise HTTPException(status_code=400, detail="ID inválido")
+    obj_id = validar_object_id(quiz_id)
     
     quiz = await coleccion_quices.find_one({"_id": obj_id})
     if not quiz:
@@ -122,10 +119,7 @@ async def obtener_quiz(quiz_id: str):
 @router.put("/{quiz_id}")
 async def actualizar_quiz(quiz_id: str, quiz: QuizCrear):
     """Actualizar un quiz existente"""
-    try:
-        obj_id = ObjectId(quiz_id)
-    except:
-        raise HTTPException(status_code=400, detail="ID inválido")
+    obj_id = validar_object_id(quiz_id)
     
     quiz_dict = quiz.model_dump()
     quiz_dict["metadatos"]["fecha_actualizacion"] = datetime.utcnow()
@@ -144,10 +138,7 @@ async def actualizar_quiz(quiz_id: str, quiz: QuizCrear):
 @router.delete("/{quiz_id}")
 async def eliminar_quiz(quiz_id: str):
     """Borra un quiz por ID - esto lo llamo desde el frontend cuando el profe confirma"""
-    try:
-        obj_id = ObjectId(quiz_id)
-    except:
-        raise HTTPException(status_code=400, detail="ID inválido")
+    obj_id = validar_object_id(quiz_id)
     
     result = await coleccion_quices.delete_one({"_id": obj_id})
     

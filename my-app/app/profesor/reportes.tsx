@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { Header } from '@/components/Header';
 import { SectionTitle } from '@/components/SectionTitle';
 import { Card, CardContent } from '@/components/Card';
@@ -9,22 +8,13 @@ import Colors from '@/constants/colors';
 import { Ionicons } from '@expo/vector-icons';
 import { Usuario } from '@/types/user';
 import { Reporte } from '@/types/quiz';
+import { cargarUsuario } from '@/utils/storage';
 
 export default function ReportesScreen() {
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
 
   useEffect(() => {
-    const cargarUsuario = async () => {
-      try {
-        const userJson = await SecureStore.getItemAsync('user');
-        if (userJson) {
-          setUsuarioActual(JSON.parse(userJson));
-        }
-      } catch (error) {
-        console.error('Error al cargar usuario:', error);
-      }
-    };
-    cargarUsuario();
+    cargarUsuario().then(setUsuarioActual);
   }, []);
   const [reportes, setReportes] = useState<Reporte[]>([]);
 

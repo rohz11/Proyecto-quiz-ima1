@@ -1,9 +1,9 @@
 import { StyleSheet, View, Text, TextInput, TouchableOpacity, Switch, Image, Alert } from 'react-native';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { login, register } from '@/utils/api';
 import { getInitials, pickImage } from '@/utils';
+import { guardarUsuario } from '@/utils/storage';
 import Colors from '@/constants/colors';
 
 export default function LoginScreen() {
@@ -68,7 +68,7 @@ export default function LoginScreen() {
         }
         
         // Guardar datos del usuario en SecureStore
-        await SecureStore.setItemAsync('user', JSON.stringify(data.usuario));
+        await guardarUsuario(data.usuario);
 
         // Redirigir según el rol del usuario
         if (data.usuario.usu_fk_rol === 3) {

@@ -7,6 +7,7 @@ import Colors from '@/constants/colors';
 import { Header } from '@/components/Header';
 import { LogoutButton } from '@/components/LogoutButton';
 import { getInitials, pickImage } from '@/utils';
+import { cerrarSesion, guardarUsuario } from '@/utils/storage';
 
 export default function ProfileScreen() {
   const { nombre, apellido, email, rol, imagen } = useLocalSearchParams<{
@@ -28,9 +29,8 @@ export default function ProfileScreen() {
     if (image) setEditImagen(image);
   };
 
-  const handleLogout = async () => {
-    await SecureStore.deleteItemAsync('user');
-    router.replace('/(tabs)');
+  const handleLogout = () => {
+    cerrarSesion();
   };
 
   const handleSave = async () => {
@@ -59,7 +59,7 @@ export default function ProfileScreen() {
         const updatedUser = await response.json();
         
         // Actualizar datos en SecureStore
-        await SecureStore.setItemAsync('user', JSON.stringify(updatedUser));
+        await guardarUsuario(updatedUser);
         
         // Actualizar los datos mostrados
         setIsEditing(false);

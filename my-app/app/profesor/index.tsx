@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, BackHandler } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { Header } from '@/components/Header';
 import { SectionTitle } from '@/components/SectionTitle';
 import { Card, CardContent } from '@/components/Card';
@@ -10,18 +9,19 @@ import { Usuario } from '@/types/user';
 import { QuizMongo, InformeResumen } from '@/types/quiz';
 import { Ionicons } from '@expo/vector-icons';
 import { listarQuices } from '@/utils/api';
+import { cargarUsuario, obtenerAutorId } from '@/utils/storage';
 import QuizCardWithMenu from '@/components/QuizCardWithMenu';
 
 export default function ProfesorDashboardScreen() {
   const [usuarioActual, setUsuarioActual] = useState<Usuario | null>(null);
 
   useEffect(() => {
-    cargarUsuarioActual();
+    cargarUsuario().then(setUsuarioActual);
   }, []);
 
   useFocusEffect(
     React.useCallback(() => {
-      cargarUsuarioActual();
+      cargarUsuario().then(setUsuarioActual);
       cargarQuicesRecientes();
 
       // Prevenir gesto de atrás
@@ -32,25 +32,12 @@ export default function ProfesorDashboardScreen() {
       return () => backHandler.remove();
     }, [])
   );
-
-  const cargarUsuarioActual = async () => {
-    try {
-      const userJson = await SecureStore.getItemAsync('user');
-      if (userJson) {
-        setUsuarioActual(JSON.parse(userJson));
-      }
-    } catch (error) {
-      console.error('Error al cargar usuario actual:', error);
-    }
-  };
   
   // Cargo los 3 quices más recientes para mostrar en el inicio
   const cargarQuicesRecientes = async () => {
     try {
       setCargandoQuices(true);
-      const userJson = await SecureStore.getItemAsync('user');
-      const usuario = userJson ? JSON.parse(userJson) : null;
-      const autorId = usuario?.usu_id || 1;
+      const autorId = await obtenerAutorId();
       
       const resultado = await listarQuices(autorId);
       // Tomar solo los 3 más recientes
