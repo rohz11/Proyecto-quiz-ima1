@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from datetime import datetime
 from typing import Optional, Dict, List, Any
 
@@ -8,13 +8,13 @@ from typing import Optional, Dict, List, Any
 
 class DatosLogin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=8, max_length=128)
 
 class DatosRegistro(BaseModel):
-    nombre: str
-    apellido: str
+    nombre: str = Field(..., min_length=1, max_length=100)
+    apellido: str = Field(..., min_length=1, max_length=100)
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=8, max_length=128)
     tipo: str  # "estudiante" o "profesor"
     imagen: Optional[str] = None
 
@@ -53,8 +53,16 @@ class MateriaRespuesta(MateriaBase):
     mat_fk_profesor: int
     mat_activo: bool
 
+class UsuarioActualizar(BaseModel):
+    usu_nombre: Optional[str] = Field(None, min_length=1, max_length=100)
+    usu_apellido: Optional[str] = Field(None, min_length=1, max_length=100)
+    usu_email: Optional[EmailStr] = None
+    usu_fk_rol: Optional[int] = None
+    usu_activo: Optional[bool] = None
+    usu_imagen: Optional[str] = None
+
 class InscripcionSolicitud(BaseModel):
-    mat_codigo: str # Para que el alumno se una a una materia
+    mat_codigo: str
 
 # ======================================================
 # 3. ESQUEMAS DE EVALUACIÓN (Sesiones de Quiz)

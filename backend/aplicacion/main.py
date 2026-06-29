@@ -1,16 +1,25 @@
+import os
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from rutas import rutas_quices, quices_mongo
 
-app = FastAPI()
+logger = logging.getLogger(__name__)
 
-# CORS para permitir llamadas desde el frontend
+app = FastAPI(docs_url=None if os.getenv("ENTORNO") == "produccion" else "/docs",
+              redoc_url=None if os.getenv("ENTORNO") == "produccion" else "/redoc")
+
+# CORS: leer origenes permitidos desde variable de entorno
+_origenes_raw = os.getenv("CORS_ORIGINS", "")
+origenes_permitidos = [o.strip() for o in _origenes_raw.split(",") if o.strip()] if _origenes_raw else []
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=origenes_permitidos,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 @app.get("/")
@@ -23,23 +32,20 @@ async def health_check():
     from conexion_bd import coleccion_quices, mongo_client
     
     mongo_status = "ok"
-    mongo_error = None
-    
+
     try:
         if mongo_client:
             await mongo_client.admin.command('ping')
         else:
             mongo_status = "error"
-            mongo_error = "Cliente MongoDB no inicializado"
     except Exception as e:
         mongo_status = "error"
-        mongo_error = str(e)
+        logger.error("Health check fallo: %s", e)
     
     return {
         "status": "ok" if mongo_status == "ok" else "error",
         "mongo": {
             "status": mongo_status,
-            "error": mongo_error,
             "coleccion_quices": "ok" if coleccion_quices is not None else "error"
         }
     }

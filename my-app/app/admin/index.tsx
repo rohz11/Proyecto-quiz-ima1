@@ -6,7 +6,7 @@ import { SearchBar } from '@/components/SearchBar';
 import { Badge } from '@/components/Badge';
 import { SectionTitle } from '@/components/SectionTitle';
 import { Header } from '@/components/Header';
-import { API_URL } from '@/utils/api';
+import { API_URL, logout } from '@/utils/api';
 import Colors from '@/constants/colors';
 import { Usuario } from '@/types/user';
 import { getInitials } from '@/utils';
@@ -49,10 +49,10 @@ export default function AdminScreen() {
 
   const cerrarSesion = async () => {
     try {
-      await SecureStore.deleteItemAsync('user');
+      await logout();
       router.replace('/(tabs)');
     } catch (error) {
-      console.error('Error al cerrar sesión:', error);
+      console.error('Error al cerrar sesion:', error);
     }
   };
 
@@ -81,7 +81,10 @@ export default function AdminScreen() {
   const cargarUsuarios = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_URL}/usuarios/`);
+      const token = await SecureStore.getItemAsync('auth_token');
+      const response = await fetch(`${API_URL}/usuarios/`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
       const data = await response.json();
       setUsuarios(data);
     } catch (error) {

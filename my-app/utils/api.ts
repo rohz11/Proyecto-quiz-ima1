@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
 import { LoginResponse, RegisterData } from '@/types/api';
 
 // Leer la URL del backend desde app.json (expo.extra) o usar valor por defecto.
@@ -9,7 +10,22 @@ const API_BASE_URL =
 
 export const API_URL = API_BASE_URL;
 
-console.log('API_BASE_URL', API_BASE_URL);
+async function obtenerToken(): Promise<string | null> {
+    try {
+        return await SecureStore.getItemAsync('auth_token');
+    } catch {
+        return null;
+    }
+}
+
+async function headersConAuth(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+    const headers: Record<string, string> = { ...extra };
+    const token = await obtenerToken();
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+}
 
 /**
  * Función auxiliar para manejar respuestas de la API de forma segura
@@ -36,7 +52,7 @@ async function handleResponse(response: Response) {
     return response.json();
 }
 
-// --- FUNCIONES DE AUTENTICACIÓN ---
+// --- FUNCIONES DE AUTENTICACION ---
 
 export const login = async (email: string, password: string): Promise<LoginResponse> => {
     try {
@@ -45,10 +61,13 @@ export const login = async (email: string, password: string): Promise<LoginRespo
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password }),
         });
-        return await handleResponse(response);
+        const data = await handleResponse(response);
+        // Guardar token en SecureStore
+        if (data.token_acceso) {
+            await SecureStore.setItemAsync('auth_token', data.token_acceso);
+        }
+        return data;
     } catch (error: any) {
-        console.error('Error en login:', error.message);
-        // Si el error es de red (Network request failed)
         if (error.message === 'Network request failed') {
             throw new Error('No se pudo conectar con el servidor. Revisa tu IP y Firewall.');
         }
@@ -63,57 +82,67 @@ export const register = async (data: RegisterData): Promise<LoginResponse> => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data),
         });
-        return await handleResponse(response);
+        const result = await handleResponse(response);
+        // Guardar token en SecureStore
+        if (result.token_acceso) {
+            await SecureStore.setItemAsync('auth_token', result.token_acceso);
+        }
+        return result;
     } catch (error: any) {
-        console.error('Error en registro:', error.message);
         throw error;
     }
+};
+
+export const logout = async (): Promise<void> => {
+    await SecureStore.deleteItemAsync('auth_token');
+    await SecureStore.deleteItemAsync('user');
 };
 
 // --- FUNCIONES DE QUICES (MongoDB) ---
 
 export async function guardarQuiz(quizData: any) {
     try {
+        const headers = await headersConAuth({ 'Content-Type': 'application/json' });
         const response = await fetch(`${API_BASE_URL}/quices/`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(quizData),
         });
         return await handleResponse(response);
     } catch (error: any) {
-        console.error('Error guardando quiz:', error);
         throw error;
     }
 }
 
 export async function listarQuices(autorId: number) {
     try {
-        const response = await fetch(`${API_BASE_URL}/quices/?autor_id=${autorId}`);
+        const headers = await headersConAuth();
+        const response = await fetch(`${API_BASE_URL}/quices/?autor_id=${autorId}`, { headers });
         return await handleResponse(response);
     } catch (error: any) {
-        console.error('Error listando quices:', error);
         throw error;
     }
 }
 
 export async function obtenerQuiz(quizId: string) {
     try {
-        const response = await fetch(`${API_BASE_URL}/quices/${quizId}`);
+        const headers = await headersConAuth();
+        const response = await fetch(`${API_BASE_URL}/quices/${quizId}`, { headers });
         return await handleResponse(response);
     } catch (error: any) {
-        console.error('Error obteniendo quiz:', error);
         throw error;
     }
 }
 
 export async function eliminarQuiz(quizId: string) {
     try {
+        const headers = await headersConAuth();
         const response = await fetch(`${API_BASE_URL}/quices/${quizId}`, {
             method: 'DELETE',
+            headers,
         });
         return await handleResponse(response);
     } catch (error: any) {
-        console.error('Error eliminando quiz:', error);
         throw error;
     }
 }

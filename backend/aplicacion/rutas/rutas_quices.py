@@ -1,24 +1,36 @@
 import random
 import string
+import logging
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from bson import ObjectId
 
-# Importamos desde aplicacion
 from aplicacion.conexion_bd import get_db, coleccion_quices
-from aplicacion import modelos 
+from aplicacion import modelos
+from aplicacion.modelos import Usuario
+from aplicacion.seguridad import requiere_rol
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/sesiones",
     tags=["Sesiones de Quiz"]
 )
 
+ROL_PROFESOR = 2
+ROL_MASTER = 3
+
 # Función para generar el código de acceso único
 def generar_codigo_acceso(longitud=6):
     return ''.join(random.choices(string.ascii_uppercase + string.digits, k=longitud))
 
 @router.post("/crear")
-async def crear_sesion(id_quiz_mongo: str, id_materia: int, db: Session = Depends(get_db)):
+async def crear_sesion(
+    id_quiz_mongo: str,
+    id_materia: int,
+    usuario: Usuario = Depends(requiere_rol(ROL_PROFESOR, ROL_MASTER)),
+    db: Session = Depends(get_db),
+):
     # 1. Validar si el ID de Mongo tiene formato correcto
     try:
         obj_id = ObjectId(id_quiz_mongo)
@@ -56,10 +68,10 @@ async def crear_sesion(id_quiz_mongo: str, id_materia: int, db: Session = Depend
         db.refresh(nueva_sesion)
     except Exception as e:
         db.rollback()
-        # Esto te dirá si falla por la FK de materia o por otra cosa en Postgres
+        logger.error("Error al guardar sesion en Postgres: %s", e)
         raise HTTPException(
-            status_code=500, 
-            detail=f"Error al guardar en Postgres: {str(e)}"
+            status_code=500,
+            detail="Error al crear la sesion de quiz"
         )
 
     return {
