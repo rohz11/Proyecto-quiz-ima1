@@ -55,33 +55,34 @@ export default function ProfileScreen() {
         }),
       });
 
-      if (response.ok) {
-        const updatedUser = await response.json();
-        
-        // Actualizar datos en SecureStore
-        await SecureStore.setItemAsync('user', JSON.stringify(updatedUser));
-        
-        // Actualizar los datos mostrados
-        setIsEditing(false);
-        Alert.alert('Éxito', 'Datos actualizados correctamente');
-        
-        // Recargar la pantalla con los nuevos datos
-        router.replace({
-          pathname: '/profile',
-          params: {
-            nombre: updatedUser.usu_nombre,
-            apellido: updatedUser.usu_apellido,
-            email: updatedUser.usu_email,
-            rol: usuario.rol_nombre,
-            imagen: updatedUser.usu_imagen || ''
-          }
-        });
-      } else {
-        Alert.alert('Error', 'No se pudieron guardar los cambios');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Error del servidor (${response.status})`);
       }
-    } catch (error) {
+
+      const updatedUser = await response.json();
+      
+      // Actualizar datos en SecureStore
+      await SecureStore.setItemAsync('user', JSON.stringify(updatedUser));
+      
+      // Actualizar los datos mostrados
+      setIsEditing(false);
+      Alert.alert('Éxito', 'Datos actualizados correctamente');
+      
+      // Recargar la pantalla con los nuevos datos
+      router.replace({
+        pathname: '/profile',
+        params: {
+          nombre: updatedUser.usu_nombre,
+          apellido: updatedUser.usu_apellido,
+          email: updatedUser.usu_email,
+          rol: usuario.rol_nombre,
+          imagen: updatedUser.usu_imagen || ''
+        }
+      });
+    } catch (error: any) {
       console.error('Error al guardar:', error);
-      Alert.alert('Error', 'Ocurrió un error al guardar los cambios');
+      Alert.alert('Error', error.message || 'Ocurrió un error al guardar los cambios');
     }
   };
 

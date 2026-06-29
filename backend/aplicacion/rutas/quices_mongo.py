@@ -109,10 +109,15 @@ async def obtener_quiz(quiz_id: str):
     """Obtener un quiz completo por su ID"""
     try:
         obj_id = ObjectId(quiz_id)
-    except:
-        raise HTTPException(status_code=400, detail="ID inválido")
+    except (ValueError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=f"ID inválido: {str(e)}")
     
-    quiz = await coleccion_quices.find_one({"_id": obj_id})
+    try:
+        quiz = await coleccion_quices.find_one({"_id": obj_id})
+    except Exception as e:
+        logger.error(f"Error al buscar quiz {quiz_id}: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al consultar MongoDB: {str(e)}")
+    
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz no encontrado")
     
@@ -124,16 +129,20 @@ async def actualizar_quiz(quiz_id: str, quiz: QuizCrear):
     """Actualizar un quiz existente"""
     try:
         obj_id = ObjectId(quiz_id)
-    except:
-        raise HTTPException(status_code=400, detail="ID inválido")
+    except (ValueError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=f"ID inválido: {str(e)}")
     
     quiz_dict = quiz.model_dump()
     quiz_dict["metadatos"]["fecha_actualizacion"] = datetime.utcnow()
     
-    result = await coleccion_quices.update_one(
-        {"_id": obj_id},
-        {"$set": quiz_dict}
-    )
+    try:
+        result = await coleccion_quices.update_one(
+            {"_id": obj_id},
+            {"$set": quiz_dict}
+        )
+    except Exception as e:
+        logger.error(f"Error al actualizar quiz {quiz_id}: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al actualizar quiz: {str(e)}")
     
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Quiz no encontrado")
@@ -146,10 +155,14 @@ async def eliminar_quiz(quiz_id: str):
     """Borra un quiz por ID - esto lo llamo desde el frontend cuando el profe confirma"""
     try:
         obj_id = ObjectId(quiz_id)
-    except:
-        raise HTTPException(status_code=400, detail="ID inválido")
+    except (ValueError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=f"ID inválido: {str(e)}")
     
-    result = await coleccion_quices.delete_one({"_id": obj_id})
+    try:
+        result = await coleccion_quices.delete_one({"_id": obj_id})
+    except Exception as e:
+        logger.error(f"Error al eliminar quiz {quiz_id}: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al eliminar quiz: {str(e)}")
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Quiz no encontrado")

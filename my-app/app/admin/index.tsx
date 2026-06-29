@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, BackHandler } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, BackHandler, Alert } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { SearchBar } from '@/components/SearchBar';
@@ -82,10 +82,15 @@ export default function AdminScreen() {
     try {
       setLoading(true);
       const response = await fetch(`${API_URL}/usuarios/`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Error del servidor (${response.status})`);
+      }
       const data = await response.json();
       setUsuarios(data);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al cargar usuarios:', error);
+      Alert.alert('Error', error.message || 'No se pudieron cargar los usuarios');
     } finally {
       setLoading(false);
     }

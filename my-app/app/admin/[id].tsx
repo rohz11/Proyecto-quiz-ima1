@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, Image, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Image, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Dropdown } from '@/components/Dropdown';
 import { Badge } from '@/components/Badge';
@@ -37,6 +37,10 @@ export default function UsuarioDetalleScreen() {
     try {
       setLoading(true);
       const response = await fetch(`${API_URL}/usuarios/${id}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Error del servidor (${response.status})`);
+      }
       const data = await response.json();
       setUsuario(data);
       setUsuarioEditando({
@@ -46,8 +50,9 @@ export default function UsuarioDetalleScreen() {
         usu_fk_rol: data.usu_fk_rol,
         usu_imagen: data.usu_imagen,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al cargar usuario:', error);
+      Alert.alert('Error', error.message || 'No se pudo cargar el usuario');
     } finally {
       setLoading(false);
     }
@@ -61,11 +66,14 @@ export default function UsuarioDetalleScreen() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ usu_activo: !usuario.usu_activo }),
       });
-      if (response.ok) {
-        cargarUsuario();
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Error del servidor (${response.status})`);
       }
-    } catch (error) {
+      cargarUsuario();
+    } catch (error: any) {
       console.error('Error al cambiar estado:', error);
+      Alert.alert('Error', error.message || 'No se pudo cambiar el estado del usuario');
     }
   };
 
@@ -75,11 +83,14 @@ export default function UsuarioDetalleScreen() {
       const response = await fetch(`${API_URL}/usuarios/${usuario.usu_id}`, {
         method: 'DELETE',
       });
-      if (response.ok) {
-        router.back();
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Error del servidor (${response.status})`);
       }
-    } catch (error) {
+      router.back();
+    } catch (error: any) {
       console.error('Error al eliminar usuario:', error);
+      Alert.alert('Error', error.message || 'No se pudo eliminar el usuario');
     }
   };
 
@@ -91,12 +102,15 @@ export default function UsuarioDetalleScreen() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(usuarioEditando),
       });
-      if (response.ok) {
-        setEditando(false);
-        cargarUsuario();
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Error del servidor (${response.status})`);
       }
-    } catch (error) {
+      setEditando(false);
+      cargarUsuario();
+    } catch (error: any) {
       console.error('Error al guardar cambios:', error);
+      Alert.alert('Error', error.message || 'No se pudieron guardar los cambios');
     }
   };
 
